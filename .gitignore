@@ -1,0 +1,4 @@
+# Créé à l'usage : historique, réglages, miniatures, fichiers déposés
+donnees/
+__pycache__/
+*.pyc

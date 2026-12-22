@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertisseur</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0c13">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="entete">
+  <div class="colonne">
+    <a class="marque" href="#conversions">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <rect class="logo-fond" width="64" height="64" rx="15"/>
+        <g class="logo-barres"><rect x="13" y="11" width="8" height="42" rx="4"/><rect x="24" y="16.5" width="8" height="31" rx="4"/><rect x="35" y="22" width="8" height="20" rx="4"/><rect x="46" y="27.5" width="8" height="9" rx="4"/></g>
+      </svg>
+      <span>Convertisseur</span>
+    </a>
+    <nav class="nav" aria-label="Navigation">
+      <a class="nav-item" href="#conversions" data-nav="conversions">Conversions <span class="nav-compte num" id="nav-compte"></span></a>
+      <a class="nav-item" href="#reglages" data-nav="reglages">Réglages</a>
+      <a class="nav-item" href="#projets" data-nav="projets">Pour tes projets</a>
+    </nav>
+    <button class="btn ghost quitter" type="button" id="quitter" title="Arrêter le convertisseur">Fermer</button>
+  </div>
+</header>
+
+<main class="colonne" id="sheet">
+    <!-- ============================================================ Page ouverte sans le convertisseur -->
+    <section class="hors-service" id="hors-service" aria-labelledby="titre-hors-service">
+      <h1 id="titre-hors-service">Le convertisseur n'est pas lancé</h1>
+      <p id="hors-service-raison">Cette page a besoin du convertisseur pour fonctionner : sans lui, les formats et les qualités ne peuvent pas s'afficher.</p>
+      <ol class="etapes">
+        <li>Ferme cette page.</li>
+        <li>Ouvre le dossier du convertisseur et double-clique sur <b>Lancer le convertisseur.bat</b>, ou sur le raccourci <b>Convertisseur</b> du Bureau si tu l'as créé.</li>
+        <li>Le convertisseur s'ouvre tout seul dans ton navigateur, à l'adresse <b>http://127.0.0.1:8765</b>.</li>
+      </ol>
+      <p class="note">S'il ne s'ouvre pas, une fenêtre affiche ce qui bloque. Le détail est dans <b>donnees\erreur.log</b>.</p>
+      <button class="btn" type="button" id="reessayer-connexion">Réessayer</button>
+    </section>
+
+    <!-- ============================================================ Conversions -->
+    <section class="vue" data-vue="conversions" aria-labelledby="titre-conversions" hidden>
+      <div class="title-row">
+        <div>
+          <h1 id="titre-conversions">Conversions</h1>
+          <p class="sub" id="resume">Colle un lien ou dépose un fichier pour commencer.</p>
+        </div>
+      </div>
+
+      <div class="bandeau" id="bandeau-raccourci" hidden>
+        <p><b>Ouvre le convertisseur en un clic la prochaine fois.</b> Ajoute-le au Bureau et au menu Démarrer.</p>
+        <div class="boutons">
+          <button class="btn primary" type="button" data-raccourci="les-deux">Créer les raccourcis</button>
+          <button class="btn ghost" type="button" id="masquer-bandeau">Plus tard</button>
+        </div>
+      </div>
+
+      <form class="panel composer" id="composer" autocomplete="off">
+        <div class="saisie">
+          <label for="liens" class="sr-only">Liens ou fichiers</label>
+          <textarea id="liens" rows="1" spellcheck="false"
+            placeholder="Colle un lien YouTube, une playlist ou plusieurs liens"></textarea>
+          <button class="btn" type="button" id="coller" title="Coller le lien copié (Ctrl+V)">Coller</button>
+          <button class="btn" type="button" id="choisir-fichiers">Choisir des fichiers…</button>
+        </div>
+        <p class="aide-saisie">Ou dépose tes fichiers ici : vidéos, sons, photos, PDF, Word, Excel, PowerPoint. Liens : YouTube, TikTok, Instagram et environ 1 800 sites.</p>
+
+        <ul class="elements" id="elements" aria-live="polite"></ul>
+
+        <div class="reglage-conversion">
+          <p class="general-aide" id="general-aide" hidden><b>Choix général.</b> Il vaut pour tous les éléments, sauf ceux à qui tu donnes leur propre format dans la liste.</p>
+          <div class="types" id="types" role="group" aria-label="Que veux-tu convertir ?">
+            <button type="button" data-type="media" aria-pressed="true">Vidéo et son</button>
+            <button type="button" data-type="image" aria-pressed="false">Images</button>
+            <button type="button" data-type="document" aria-pressed="false">Documents</button>
+          </div>
+          <fieldset class="formats" id="formats">
+            <legend class="sr-only">Format de sortie</legend>
+          </fieldset>
+          <p class="format-aide" id="format-aide"></p>
+          <div class="options">
+            <div class="field">
+              <label for="qualite" id="label-qualite">Qualité</label>
+              <select class="input" id="qualite"></select>
+              <p class="valeur-fixe" id="qualite-fixe" hidden></p>
+              <p class="qualite-aide" id="qualite-aide" hidden></p>
+            </div>
+            <div class="field extrait" data-pour="video audio animation">
+              <label for="debut">Extrait <span class="facultatif">facultatif</span></label>
+              <div class="extrait-champs">
+                <input class="input num" id="debut" inputmode="numeric" placeholder="début 0:00" aria-label="Début de l'extrait">
+                <span aria-hidden="true">à</span>
+                <input class="input num" id="fin" inputmode="numeric" placeholder="fin" aria-label="Fin de l'extrait">
+              </div>
+            </div>
+            <div class="field" data-pour="jpg png webp avif tiff">
+              <label for="cote-max">Dimensions</label>
+              <select class="input" id="cote-max" data-option="cote_max">
+                <option value="">D'origine</option>
+                <option value="3840">3840 px au plus (4K)</option>
+                <option value="2560">2560 px au plus</option>
+                <option value="1920">1920 px au plus (Full HD)</option>
+                <option value="1280">1280 px au plus</option>
+                <option value="800">800 px au plus</option>
+              </select>
+            </div>
+            <div class="field" data-pour="video jpg webp avif">
+              <label for="taille-max">Taille maximale</label>
+              <select class="input" id="taille-max" data-option="taille_max">
+                <option value="">Aucune</option>
+                <option value="1">1 Mo</option>
+                <option value="2">2 Mo</option>
+                <option value="5">5 Mo</option>
+                <option value="10">10 Mo (Discord)</option>
+                <option value="25">25 Mo</option>
+                <option value="50">50 Mo (Nitro Basic)</option>
+                <option value="100">100 Mo</option>
+                <option value="500">500 Mo (Nitro)</option>
+              </select>
+            </div>
+          </div>
+          <p class="erreur-champ" id="erreur-extrait" role="alert" hidden></p>
+          <div class="options-plus" id="options-plus">
+            <label class="option" data-pour="video"><input type="checkbox" data-option="sous_titres"> <span>Sous-titres</span> <span class="aide">français ou anglais, si le lien en propose</span></label>
+            <label class="option" data-pour="video"><input type="checkbox" data-option="sans_son"> <span>Sans le son</span></label>
+            <label class="option" data-pour="video audio"><input type="checkbox" data-option="volume"> <span>Volume égalisé</span> <span class="aide">même niveau sonore partout</span></label>
+            <label class="option" data-pour="fusion"><input type="checkbox" data-option="fusion"> <span>Réunir en un seul PDF</span> <span class="aide">dans l'ordre de la liste</span></label>
+            <label class="option" data-pour="mp3 m4a flac"><input type="checkbox" data-option="pochette"> <span>Pochette et infos</span> <span class="aide">titre, artiste, image</span></label>
+          </div>
+        </div>
+        <div class="lancer">
+          <div class="destination">
+            <span class="destination-label">Enregistré dans</span>
+            <button class="destination-chemin" type="button" id="dest-ouvrir" title="Ouvrir ce dossier"></button>
+            <button class="lien" type="button" id="dest-changer">Changer…</button>
+          </div>
+          <button class="btn primary" type="submit" id="convertir" disabled>Convertir</button>
+        </div>
+        <div class="depot" aria-hidden="true"><span>Dépose tes fichiers pour les ajouter</span></div>
+      </form>
+
+      <div class="file">
+        <div class="file-tete">
+          <h2>File</h2>
+          <div class="boutons">
+            <button class="btn ghost" type="button" id="annuler-tout" hidden>Tout annuler</button>
+            <button class="btn ghost" type="button" id="relancer-echecs" hidden>Réessayer les échecs</button>
+            <button class="btn ghost" type="button" id="vider" hidden>Retirer les terminées</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" id="onglets">
+          <a href="#conversions" role="tab" data-filtre="toutes" aria-selected="true">Toutes <span class="num"></span></a>
+          <a href="#conversions" role="tab" data-filtre="cours" aria-selected="false">En cours <span class="num"></span></a>
+          <a href="#conversions" role="tab" data-filtre="termine" aria-selected="false">Terminées <span class="num"></span></a>
+          <a href="#conversions" role="tab" data-filtre="echec" aria-selected="false">Échecs <span class="num"></span></a>
+        </div>
+        <div class="table-wrap">
+          <table class="taches" id="taches">
+            <thead><tr>
+              <th scope="col">Élément</th>
+              <th scope="col">Format</th>
+              <th scope="col" class="n">Durée</th>
+              <th scope="col" class="n">Taille</th>
+              <th scope="col">État</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody id="corps-taches"></tbody>
+          </table>
+          <p class="empty" id="vide" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Réglages -->
+    <section class="vue" data-vue="reglages" aria-labelledby="titre-reglages" hidden>
+      <div class="title-row">
+        <div>
+          <h1 id="titre-reglages">Réglages</h1>
+          <p class="sub">Chaque changement est enregistré tout de suite. <span class="stamp" id="enregistre" hidden>Enregistré</span></p>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Dossier de destination</h2>
+          <p>Toutes les nouvelles conversions y sont enregistrées. Une conversion déjà lancée garde son dossier.</p>
+        </div>
+        <div class="reglage-panel">
+          <p class="chemin-dossier" id="reglage-dossier"></p>
+          <div class="boutons">
+            <button class="btn" type="button" id="reglage-changer">Changer…</button>
+            <button class="btn" type="button" id="reglage-ouvrir">Ouvrir le dossier</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Ouvrir le convertisseur</h2>
+          <p>Un raccourci lance le convertisseur sans avoir à retrouver son dossier.</p>
+        </div>
+        <div class="reglage-panel">
+          <div class="ligne-raccourci">
+            <span>Bureau</span><span class="etat-raccourci" id="raccourci-bureau"></span>
+            <button class="btn" type="button" data-raccourci="bureau">Créer</button>
+          </div>
+          <div class="ligne-raccourci">
+            <span>Menu Démarrer</span><span class="etat-raccourci" id="raccourci-demarrer"></span>
+            <button class="btn" type="button" data-raccourci="demarrer">Créer</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Quand tout est fini</h2>
+          <p>Ce qui se passe quand la dernière conversion de la file se termine.</p>
+        </div>
+        <div class="reglage-panel choix">
+          <label class="interrupteur"><input type="checkbox" class="switch" id="reglage-ouvrir-fin"> <span>Ouvrir le dossier de destination</span></label>
+          <label class="interrupteur"><input type="checkbox" class="switch" id="reglage-notif"> <span>Afficher une notification Windows</span></label>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Nom des fichiers</h2>
+          <p>Pour les liens. Un fichier converti depuis ton ordinateur garde son nom d'origine.</p>
+        </div>
+        <div class="reglage-panel choix" id="reglage-nom" role="radiogroup" aria-label="Nom des fichiers">
+          <label><input type="radio" name="nom" value="titre"> <span>Titre de la vidéo</span> <span class="exemple">Coucher de soleil à Biarritz.mp4</span></label>
+          <label><input type="radio" name="nom" value="auteur-titre"> <span>Chaîne, puis titre</span> <span class="exemple">Ma chaîne - Coucher de soleil à Biarritz.mp4</span></label>
+          <label><input type="radio" name="nom" value="titre-date"> <span>Titre et date de mise en ligne</span> <span class="exemple">Coucher de soleil à Biarritz 2026-07-14.mp4</span></label>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Conversions en même temps</h2>
+          <p>Au-delà de 2, chaque conversion va moins vite si ta connexion ou ton ordinateur est limité.</p>
+        </div>
+        <div class="reglage-panel">
+          <div class="segmented" id="reglage-simultanees" role="group" aria-label="Conversions en même temps">
+            <button type="button" value="1">1</button><button type="button" value="2">2</button><button type="button" value="3">3</button><button type="button" value="4">4</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="reglage-label">
+          <h2>Outils</h2>
+          <p>yt-dlp télécharge, ffmpeg convertit les vidéos et les sons, Pillow les images, LibreOffice et pypdf les documents. Si YouTube se met à refuser des liens, mets yt-dlp à jour : le site change souvent.</p>
+        </div>
+        <div class="reglage-panel">
+          <table class="outils">
+            <tbody id="outils"></tbody>
+          </table>
+          <div class="boutons">
+            <button class="btn" type="button" id="mettre-a-jour">Mettre à jour yt-dlp</button>
+            <span class="stamp-maj" id="etat-maj" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ Projets -->
+    <section class="vue" data-vue="projets" aria-labelledby="titre-projets" hidden>
+      <div class="title-row">
+        <div>
+          <h1 id="titre-projets">Pour tes projets</h1>
+          <p class="sub">Le même moteur que cette interface, depuis un terminal, un script Python ou une autre session Claude.</p>
+        </div>
+      </div>
+
+      <div class="projets">
+        <section class="panel">
+          <header><h2>En ligne de commande</h2><button class="btn" type="button" data-copier="code-cli">Copier</button></header>
+          <pre><code id="code-cli"></code></pre>
+          <table class="options-cli">
+            <thead><tr><th scope="col">Option</th><th scope="col">Rôle</th></tr></thead>
+            <tbody>
+              <tr><td><code>-f</code></td><td>Format : mp4, mp3, gif, jpg, png, pdf, docx… (liste complète avec <code>--formats</code>)</td></tr>
+              <tr><td><code>-q</code></td><td>Qualité : 1080, 720… pour la vidéo, 320, 192… pour le son</td></tr>
+              <tr><td><code>-o</code></td><td>Dossier de destination (sinon celui des réglages)</td></tr>
+              <tr><td><code>--debut --fin</code></td><td>Ne garder qu'un extrait, par exemple <code>--debut 1:30 --fin 2:10</code></td></tr>
+              <tr><td><code>--taille-max</code></td><td>Taille à ne pas dépasser, en Mo : <code>10</code> pour Discord</td></tr>
+              <tr><td><code>--cote-max</code></td><td>Plus grand côté d'une image, en pixels</td></tr>
+              <tr><td><code>--reunir</code></td><td>Réunir plusieurs fichiers dans un seul PDF</td></tr>
+              <tr><td><code>--json</code></td><td>Résultat en JSON, pratique pour un autre programme</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Le chemin du fichier créé est écrit sur la dernière ligne : un script peut le récupérer directement.</p>
+        </section>
+
+        <section class="panel">
+          <header><h2>En Python</h2><button class="btn" type="button" data-copier="code-py">Copier</button></header>
+          <pre><code id="code-py"></code></pre>
+          <p class="note">La fonction renvoie le chemin du fichier créé. <code>rappel</code> reçoit la progression de 0 à 100 si tu veux l'afficher.</p>
+        </section>
+
+        <section class="panel">
+          <header><h2>Avec Claude</h2><button class="btn" type="button" data-copier="code-claude">Copier</button></header>
+          <p class="note">Dans une autre session, une phrase suffit :</p>
+          <pre><code id="code-claude"></code></pre>
+        </section>
+      </div>
+
+      <h2 class="titre-formats">Formats</h2>
+      <div class="table-wrap">
+        <table class="formats-table">
+          <thead><tr><th scope="col">Format</th><th scope="col">Type</th><th scope="col">Qualités</th><th scope="col">Quand le choisir</th></tr></thead>
+          <tbody id="table-formats"></tbody>
+        </table>
+      </div>
+    </section>
+</main>
+<footer class="colonne pied"><p id="outils-resume"></p></footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="noscript">Le convertisseur a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
